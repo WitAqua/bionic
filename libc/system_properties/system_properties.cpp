@@ -238,7 +238,14 @@ uint32_t SystemProperties::ReadMutablePropertyValue(const prop_info* pi, char* v
 int SystemProperties::Read(const prop_info* pi, char* name, char* value) {
   uint32_t serial = ReadMutablePropertyValue(pi, value);
   if (name != nullptr) {
-    strlcpy(name, pi->name, PROP_NAME_MAX);
+    size_t namelen = strlcpy(name, pi->name, PROP_NAME_MAX);
+    if (namelen >= PROP_NAME_MAX) {
+      async_safe_format_log(ANDROID_LOG_ERROR, "libc",
+                            "The property name length for \"%s\" is >= %d;"
+                            " please use __system_property_read_callback"
+                            " to read this property. (the name is truncated to \"%s\")",
+                            pi->name, PROP_NAME_MAX - 1, name);
+    }
   }
   if (is_read_only(pi->name) && pi->is_long()) {
     async_safe_format_log(
